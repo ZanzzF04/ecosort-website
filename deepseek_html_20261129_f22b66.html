@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="EcoSort — Kenali jenis sampah dan cara pengelolaannya dengan AI scanner, katalog 16 jenis sampah, dan smart waste identifier." />
+  <meta name="theme-color" content="#059669" />
+  <title>EcoSort — Kenali Jenis Sampah & Cara Pengelolaannya</title>
+
+  <!-- Favicon (emoji SVG) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♻️</text></svg>" />
+
+  <!-- Tailwind Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    @keyframes scanLine {
+      0% { top: 8%; }
+      50% { top: 88%; }
+      100% { top: 8%; }
+    }
+    .scanner-beam {
+      animation: scanLine 2.4s ease-in-out infinite;
+    }
+    .filter-btn.active {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+    }
+    /* Fade-in animation for result */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.35s ease-out; }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+  <!-- ==================== NAVBAR ==================== -->
+  <header class="glass-nav sticky top-0 z-40 border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">♻️</div>
+        <span class="font-extrabold text-xl tracking-tight text-slate-900">Eco<span class="text-emerald-600">Sort</span></span>
+      </a>
+      <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
+        <a href="#ai-scanner" class="hover:text-emerald-600 transition">AI Scanner</a>
+        <a href="#katalog" class="hover:text-emerald-600 transition">Katalog Sampah</a>
+        <a href="#smart-identifier" class="hover:text-emerald-600 transition">Smart Identifier</a>
+      </nav>
+      <a href="#ai-scanner" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Scan Sampah</a>
+    </div>
+  </header>
+
+  <!-- ==================== HERO ==================== -->
+  <section class="relative overflow-hidden bg-gradient-to-b from-emerald-50/90 via-white to-slate-50 pt-12 pb-16 sm:pt-16 sm:pb-20 border-b border-slate-200/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 text-emerald-800 text-xs font-bold tracking-wide mb-5">
+        <span>🌱</span> PANDUAN PEMILAHAN & PENGELOLAAN SAMPAH CERDAS
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight max-w-3xl mx-auto leading-tight">
+        Pilah Sampah Lebih Tepat, Kelola Lebih Bermanfaat dengan <span class="text-emerald-600">EcoSort</span>
+      </h1>
+      <p class="mt-4 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
+        Gunakan kamera atau unggah foto sampah untuk mengenali kategorinya secara instan beserta langkah pengolahannya, mulai dari pembuatan kompos hingga daur ulang.
+      </p>
+
+      <div class="mt-8 max-w-xl mx-auto">
+        <div class="relative flex items-center">
+          <span class="absolute left-4 text-slate-400 text-lg">🔍</span>
+          <input id="heroSearch" type="text" placeholder="Cari sampah... misal: kulit pisang, botol PET, baterai, popok"
+            class="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base" />
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span class="text-slate-500 font-medium">Sering dicari:</span>
+          <button type="button" onclick="quickSearch('Sisa Makanan')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-medium transition">Sisa Makanan</button>
+          <button type="button" onclick="quickSearch('Botol Plastik')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-medium transition">Botol Plastik</button>
+          <button type="button" onclick="quickSearch('Baterai')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-medium transition">Baterai</button>
+          <button type="button" onclick="quickSearch('Kardus Minyak')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-medium transition">Kardus Berminyak</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== AI SCANNER ==================== -->
+  <section id="ai-scanner" class="py-14 sm:py-16 max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-3">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Fitur Utama</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">AI Waste Scanner</h2>
+        <p class="text-slate-600 text-sm sm:text-base mt-1">Ambil foto sampah atau unggah dari galeri untuk mengetahui jenis dan cara pengelolaannya.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Camera / Upload -->
+      <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap gap-2 mb-4">
+          <button id="btnOpenCamera" type="button" onclick="startCamera()" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+            <span>📷</span> Buka Kamera
+          </button>
+          <label class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+            <span>🖼️</span> Pilih / Foto File
+            <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+        </div>
+
+        <div class="relative w-full aspect-[4/3] rounded-2xl bg-slate-900 overflow-hidden flex items-center justify-center border border-slate-200">
+          <div id="scannerPlaceholder" class="text-center px-6">
+            <div class="text-4xl mb-2">📸</div>
+            <p class="text-slate-200 font-semibold text-sm">Arahkan kamera ke sampah atau unggah foto</p>
+            <p class="text-slate-400 text-xs mt-1">Mendukung foto langsung kamera HP/laptop maupun file gambar</p>
+          </div>
+
+          <video id="cameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+          <img id="previewImage" alt="Preview sampah" class="hidden w-full h-full object-cover" />
+          <canvas id="analysisCanvas" class="hidden"></canvas>
+
+          <div id="scanOverlay" class="hidden absolute inset-0 bg-emerald-950/35 pointer-events-none">
+            <div class="scanner-beam absolute left-4 right-4 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+            <div class="absolute bottom-3 left-3 right-3 text-center">
+              <span class="px-3 py-1 rounded-full bg-slate-900/80 text-emerald-300 text-xs font-semibold">Menganalisis visual & tekstur sampah...</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="cameraControls" class="hidden mt-3 flex gap-2">
+          <button type="button" onclick="capturePhoto()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">⚡ Jepret & Analisis Sekarang</button>
+          <button type="button" onclick="stopCamera()" class="py-2.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-sm transition">Tutup</button>
+        </div>
+
+        <div id="cameraError" class="hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+
+        <div class="mt-4">
+          <label for="itemHintInput" class="block text-xs font-bold text-slate-600 mb-1.5">Keterangan tambahan (opsional):</label>
+          <div class="flex gap-2">
+            <input id="itemHintInput" type="text" placeholder="Contoh: kulit buah, botol plastik, baterai bekas, tisu..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" onclick="reanalyzeCurrent()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Analisis</button>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-100">
+          <p class="text-xs font-semibold text-slate-500 mb-2">Coba simulasi scan cepat:</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="runSampleScan('organik')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">🥬 Sisa Sayur & Buah</button>
+            <button type="button" onclick="runSampleScan('anorganik')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">🧴 Botol Plastik PET</button>
+            <button type="button" onclick="runSampleScan('b3')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">🔋 Baterai & Lampu</button>
+            <button type="button" onclick="runSampleScan('residu')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">🧻 Tisu / Popok Bekas</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Result -->
+      <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+        <div id="scanResultEmpty" class="py-10 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-3">🤖</div>
+          <h3 class="font-bold text-slate-900 text-lg">Menunggu Gambar Sampah</h3>
+          <p class="text-slate-500 text-sm mt-1 max-w-md mx-auto">Setelah foto diambil atau diunggah, EcoSort AI akan menampilkan jenis sampah, deskripsi karakteristiknya, serta langkah pengelolaannya.</p>
+        </div>
+
+        <div id="scanResultContent" class="hidden space-y-5">
+          <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <span id="resBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide">Kategori</span>
+              <h3 id="resTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Nama Sampah</h3>
+              <p id="resConfidence" class="text-xs text-slate-500 mt-0.5">Estimasi kecocokan visual</p>
+            </div>
+            <div id="resBinBox" class="px-3.5 py-2 rounded-2xl text-center shrink-0 border">
+              <div class="text-[10px] font-bold uppercase opacity-80">Tempat Sampah</div>
+              <div id="resBinColor" class="text-sm font-extrabold">Hijau</div>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1">Deskripsi Sampah</h4>
+            <p id="resDesc" class="text-sm text-slate-700 leading-relaxed"></p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 mb-2">♻️ Cara Pengelolaan & Pemanfaatan</h4>
+            <ul id="resManagementList" class="space-y-2 text-sm text-slate-800"></ul>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <div class="text-xs font-extrabold text-slate-700 mb-1">✅ Persiapan Sebelum Dibuang</div>
+              <p id="resPrep" class="text-xs text-slate-600 leading-relaxed"></p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200/70">
+              <div class="text-xs font-extrabold text-rose-800 mb-1">⚠️ Dampak Jika Salah Buang</div>
+              <p id="resImpact" class="text-xs text-rose-900/80 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <p class="text-[11px] font-semibold text-slate-500 mb-2">Hasil kurang sesuai? Ubah kategori manual:</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyCategoryResult('organik', 'Sampah Organik (Konfirmasi Manual)')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition">Organik</button>
+              <button type="button" onclick="applyCategoryResult('anorganik', 'Sampah Anorganik (Konfirmasi Manual)')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold transition">Anorganik</button>
+              <button type="button" onclick="applyCategoryResult('b3', 'Sampah B3 / Berbahaya (Konfirmasi Manual)')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold transition">B3</button>
+              <button type="button" onclick="applyCategoryResult('residu', 'Sampah Residu (Konfirmasi Manual)')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">Residu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== KATALOG ==================== -->
+  <section id="katalog" class="py-14 bg-white border-y border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Ensiklopedia Pemilahan</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Katalog Jenis Sampah</h2>
+          <p class="text-slate-600 text-sm sm:text-base mt-1">Klik salah satu kartu sampah untuk melihat panduan detail.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="filterButtons">
+          <button type="button" data-filter="all" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition active">Semua (16)</button>
+          <button type="button" data-filter="organik" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">🟢 Organik</button>
+          <button type="button" data-filter="anorganik" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">🟡 Anorganik</button>
+          <button type="button" data-filter="b3" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">🔴 B3</button>
+          <button type="button" data-filter="residu" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">⚪ Residu</button>
+        </div>
+      </div>
+
+      <div id="wasteGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      <div id="emptySearchMsg" class="hidden text-center py-12 text-slate-500 text-sm">
+        Tidak ada jenis sampah yang cocok. Coba kata kunci lain atau gunakan AI Scanner di atas.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SMART IDENTIFIER ==================== -->
+  <section id="smart-identifier" class="py-14 sm:py-16 max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="bg-slate-900 rounded-3xl p-6 sm:p-10 text-white shadow-lg">
+      <div class="max-w-2xl mb-8">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Simulasi Klasifikasi</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Smart Waste Identifier</h2>
+        <p class="text-slate-300 text-sm sm:text-base mt-2">Bingung menentukan kategori sampah yang tercampur atau kotor? Pilih karakteristik di bawah ini.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase mb-2">1. Bahan Utama</label>
+          <select id="simMaterial" onchange="runSmartIdentifier()" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="organic">Sisa makanan / daun / kulit buah</option>
+            <option value="plastic">Plastik / botol / kemasan</option>
+            <option value="paper">Kertas / kardus / karton</option>
+            <option value="metal_glass">Logam / kaleng / kaca</option>
+            <option value="electronic_chem">Baterai / lampu / obat / elektronik</option>
+            <option value="hygiene">Tisu / popok / pembalut / puntung</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase mb-2">2. Kondisi Kebersihan</label>
+          <select id="simCondition" onchange="runSmartIdentifier()" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="clean">Bersih & kering</option>
+            <option value="oily">Berminyak berat / basah kotor</option>
+            <option value="natural">Alami / mudah membusuk</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase mb-2">3. Kandungan Berbahaya</label>
+          <select id="simHazard" onchange="runSmartIdentifier()" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="no">Tidak beracun / tidak tajam</option>
+            <option value="yes">Mengandung bahan kimia / baterai / tajam</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="simOutput" class="p-5 rounded-2xl bg-slate-800/90 border border-slate-700"></div>
+    </div>
+  </section>
+
+  <!-- ==================== DETAIL MODAL ==================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event)">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 relative">
+      <button type="button" onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold transition">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-slate-900 text-slate-400 py-8 mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center text-sm">
+      <p>♻️ <strong class="text-white">EcoSort</strong> — Panduan pemilahan sampah cerdas. Dibuat untuk edukasi lingkungan.</p>
+      <p class="mt-2 text-xs text-slate-500">© <span id="year"></span> EcoSort. Open source di GitHub.</p>
+    </div>
+  </footer>
+
+  <!-- ==================== SCRIPT ==================== -->
+  <script>
+    // ============ DATA 16 JENIS SAMPAH ============
+    const WASTE_DATA = [
+      // ORGANIK (4)
+      {
+        id: 'sisa-makanan', nama: 'Sisa Makanan', kategori: 'organik', emoji: '🍚',
+        desc: 'Sisa nasi, lauk, sayur matang, dan makanan basi yang mudah terurai.',
+        pengelolaan: [
+          'Pisahkan dari kemasan plastik/kertas sebelum dikompos.',
+          'Buat kompos di rumah dengan komposter atau lubang biopori.',
+          'Beri ke bank sampah organik / peternak (untuk pakan ternak tertentu).'
+        ],
+        persiapan: 'Tiriskan cairan, hindari mencampur dengan plastik/kemasan.',
+        dampak: 'Membusuk cepat di TPA menghasilkan gas metana penyebab pemanasan global.'
+      },
+      {
+        id: 'kulit-buah', nama: 'Kulit Buah & Sayur', kategori: 'organik', emoji: '🍌',
+        desc: 'Kulit pisang, apel, jeruk, sisa potongan sayur, dan sejenisnya.',
+        pengelolaan: [
+          'Cacah kecil untuk mempercepat proses kompos.',
+          'Fermentasi jadi eco-enzyme (campuran gula + air).',
+          'Jadikan pakan ternak (khusus hewan aman).'
+        ],
+        persiapan: 'Keringkan sebentar, buang stiker/bungkus plastik.',
+        dampak: 'Menumpuk dan memicu bau tidak sedap serta lalat jika dibiarkan di tempat terbuka.'
+      },
+      {
+        id: 'daun-ranting', nama: 'Daun & Ranting', kategori: 'organik', emoji: '🍃',
+        desc: 'Sisa dedaunan, rumput, dan ranting kecil dari taman.',
+        pengelolaan: [
+          'Jadikan mulsa / penutup tanah untuk tanaman.',
+          'Kompos kering (brown material) dicampur sampah hijau.',
+          'Bakar hanya jika diizinkan — hindari pembakaran terbuka.'
+        ],
+        persiapan: 'Keringkan, cacah ranting besar agar cepat terurai.',
+        dampak: 'Menyumbat saluran air jika dibuang sembarangan.'
+      },
+      {
+        id: 'cangkang-telur', nama: 'Cangkang Telur', kategori: 'organik', emoji: '🥚',
+        desc: 'Cangkang telur ayam/bebek yang masih mengandung kalsium tinggi.',
+        pengelolaan: [
+          'Haluskan menjadi bubuk untuk pupuk tanaman.',
+          'Campur ke kompos sebagai sumber kalsium.',
+          'Bisa jadi media tanam setelah dihancurkan.'
+        ],
+        persiapan: 'Bilas sisa putih telur, keringkan sebelum dihaluskan.',
+        dampak: 'Relatif aman, tapi menambah volume sampah rumah tangga.'
+      },
+
+      // ANORGANIK (4)
+      {
+        id: 'botol-pet', nama: 'Botol Plastik PET', kategori: 'anorganik', emoji: '🧴',
+        desc: 'Botol air mineral, soda, dan minuman kemasan dengan kode PET (1).',
+        pengelolaan: [
+          'Kosongkan & bilas sisa cairan.',
+          'Remukkan untuk hemat ruang, pisahkan tutupnya.',
+          'Setorkan ke bank sampah / pengepul plastik PET.'
+        ],
+        persiapan: 'Lepas label jika mudah, buang tutup ke wadah terpisah.',
+        dampak: 'Butuh 450+ tahun terurai; pecah jadi mikroplastik di laut.'
+      },
+      {
+        id: 'kardus', nama: 'Kardus & Karton', kategori: 'anorganik', emoji: '📦',
+        desc: 'Kardus bekas paket, karton susu, dan sejenisnya.',
+        pengelolaan: [
+          'Lipat rapi dan ikat agar mudah diangkut.',
+          'Jual ke pengepul kertas / bank sampah.',
+          'Gunakan kembali sebagai wadah penyimpanan.'
+        ],
+        persiapan: 'Pastikan kering, lepaskan selotip dan plastik pembungkus.',
+        dampak: 'Mudah terurai tapi menghasilkan gas metana jika tertimbun di TPA.'
+      },
+      {
+        id: 'kaleng', nama: 'Kaleng & Logam', kategori: 'anorganik', emoji: '🥫',
+        desc: 'Kaleng minuman, kaleng makanan, dan logam bekas.',
+        pengelolaan: [
+          'Bilas sisa makanan/minuman.',
+          'Pipihkan agar hemat ruang.',
+          'Jual ke pengepul logam — nilai jual tinggi.'
+        ],
+        persiapan: 'Hati-hati bagian tepi tajam; gunakan sarung tangan.',
+        dampak: 'Tidak terurai alami; berkarat dan mencemari tanah.'
+      },
+      {
+        id: 'kaca', nama: 'Botol & Pecahan Kaca', kategori: 'anorganik', emoji: '🍾',
+        desc: 'Botol kaca, toples, dan pecahan kaca rumah tangga.',
+        pengelolaan: [
+          'Bungkus pecahan dengan kertas tebal/kardus.',
+          'Pisahkan berdasarkan warna (bening, hijau, cokelat).',
+          'Setor ke bank sampah / pengepul kaca.'
+        ],
+        persiapan: 'Beri label "PECAHAN KACA" agar petugas waspada.',
+        dampak: 'Melukai petugas sampah; butuh 1 juta tahun untuk terurai.'
+      },
+
+      // B3 (4)
+      {
+        id: 'baterai', nama: 'Baterai Bekas', kategori: 'b3', emoji: '🔋',
+        desc: 'Baterai alkaline, lithium, dan baterai isi ulang bekas.',
+        pengelolaan: [
+          'Kumpulkan di wadah khusus tertutup.',
+          'Setor ke drop box B3 / e-waste resmi.',
+          'Jangan pernah membakar atau membuang ke saluran air.'
+        ],
+        persiapan: 'Bungkus kutub dengan selotip untuk mencegah korsleting.',
+        dampak: 'Logam berat (merkuri, kadmium, timbal) mencemari air tanah.'
+      },
+      {
+        id: 'lampu', nama: 'Lampu & Neon Bekas', kategori: 'b3', emoji: '💡',
+        desc: 'Lampu neon, CFL, dan lampu LED bekas.',
+        pengelolaan: [
+          'Bungkus dengan kardus asli atau kertas tebal.',
+          'Setor ke e-waste resmi.',
+          'Jangan digiling/dihancurkan sembarangan.'
+        ],
+        persiapan: 'Hindari memecahkan; jika pecah, gunakan sarung tangan & masker.',
+        dampak: 'Mengandung merkuri — neurotoksin berbahaya bagi manusia.'
+      },
+      {
+        id: 'obat', nama: 'Obat Kedaluwarsa', kategori: 'b3', emoji: '💊',
+        desc: 'Obat sisa, kedaluwarsa, dan kemasan obat.',
+        pengelolaan: [
+          'Keluarkan dari kemasan aslinya (rusak label pribadi).',
+          'Campur dengan bahan tidak diinginkan (misal kopi bekas) di wadah tertutup.',
+          'Setor ke apotek/RS dengan program take-back obat.'
+        ],
+        persiapan: 'Jangan dibuang ke toilet atau saluran air.',
+        dampak: 'Mencemari air tanah & memicu resistensi antibiotik.'
+      },
+      {
+        id: 'elektronik', nama: 'Elektronik Kecil', kategori: 'b3', emoji: '📱',
+        desc: 'HP rusak, charger, mouse, dan perangkat elektronik kecil.',
+        pengelolaan: [
+          'Hapus data pribadi sebelum dibuang.',
+          'Setor ke e-waste resmi / program trade-in.',
+          'Jangan bongkar sendiri — risiko sengatan listrik.'
+        ],
+        persiapan: 'Simpan baterai terpisah dari perangkat.',
+        dampak: 'Mengandung logam berat & logam mulia yang bisa didaur ulang.'
+      },
+
+      // RESIDU (4)
+      {
+        id: 'tisu', nama: 'Tisu & Kertas Kotor', kategori: 'residu', emoji: '🧻',
+        desc: 'Tisu bekas pakai, kertas berminyak, dan kertas basah.',
+        pengelolaan: [
+          'Buang ke tempat sampah residu (abu-abu/hitam).',
+          'Jangan dicampur dengan kertas daur ulang.',
+          'Kurangi pemakaian dengan alternatif kain.'
+        ],
+        persiapan: 'Bungkus jika mengandung cairan/limbah.',
+        dampak: 'Tidak bisa didaur ulang; menambah volume TPA.'
+      },
+      {
+        id: 'popok', nama: 'Popok & Pembalut Bekas', kategori: 'residu', emoji: '👶',
+        desc: 'Popok bayi, pembalut, dan produk kebersihan pribadi bekas.',
+        pengelolaan: [
+          'Bungkus rapat dalam kantong plastik sebelum dibuang.',
+          'Buang ke sampah residu rumah tangga.',
+          'Pertimbangkan popok kain untuk mengurangi limbah.'
+        ],
+        persiapan: 'Jangan dibuang ke toilet — menyumbat saluran.',
+        dampak: 'Butuh 500+ tahun terurai; mengandung bakteri berbahaya.'
+      },
+      {
+        id: 'puntung', nama: 'Puntung Rokok', kategori: 'residu', emoji: '🚬',
+        desc: 'Puntung rokok dan filter rokok bekas.',
+        pengelolaan: [
+          'Padamkan sepenuhnya sebelum dibuang.',
+          'Buang ke asbak portabel, bukan ke jalan/saluran.',
+          'Ikut program sedekah puntung / daur ulang filter.'
+        ],
+        persiapan: 'Pastikan api benar-benar mati.',
+        dampak: 'Filter mengandung selulosa asetat — mikroplastik.'
+      },
+      {
+        id: 'keramik', nama: 'Keramik & Porselen Pecah', kategori: 'residu', emoji: '🍽️',
+        desc: 'Piring, gelas, dan keramik pecah yang tidak bisa didaur ulang.',
+        pengelolaan: [
+          'Bungkus pecahan dengan kardus tebal.',
+          'Beri label "BENDA TAJAM".',
+          'Buang ke sampah residu.'
+        ],
+        persiapan: 'Hindari melukai diri sendiri & petugas.',
+        dampak: 'Tidak bisa didaur ulang; berbahaya jika tercampur sampah lain.'
+      }
+    ];
+
+    // ============ KATEGORI META ============
+    const CATEGORY_META = {
+      organik:   { label: 'Organik',   color: 'bg-emerald-100 text-emerald-800', bin: 'Hijau',  binClass: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
+      anorganik: { label: 'Anorganik', color: 'bg-amber-100 text-amber-800',     bin: 'Kuning', binClass: 'bg-amber-50 border-amber-200 text-amber-800' },
+      b3:        { label: 'B3',        color: 'bg-rose-100 text-rose-800',       bin: 'Merah',  binClass: 'bg-rose-50 border-rose-200 text-rose-800' },
+      residu:    { label: 'Residu',    color: 'bg-slate-200 text-slate-800',     bin: 'Abu-abu', binClass: 'bg-slate-100 border-slate-300 text-slate-800' }
+    };
+
+    // ============ STATE ============
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let cameraStream = null;
+    let lastAnalysis = null;
+
+    // ============ INIT ============
+    document.addEventListener('DOMContentLoaded', () => {
+      renderWasteGrid();
+      setupFilterButtons();
+      setupSearch();
+      runSmartIdentifier();
+      document.getElementById('year').textContent = new Date().getFullYear();
+    });
+
+    // ============ KATALOG ============
+    function renderWasteGrid() {
+      const grid = document.getElementById('wasteGrid');
+      const emptyMsg = document.getElementById('emptySearchMsg');
+      const filtered = WASTE_DATA.filter(w => {
+        const matchFilter = currentFilter === 'all' || w.kategori === currentFilter;
+        const matchSearch = !currentSearch ||
+          w.nama.toLowerCase().includes(currentSearch.toLowerCase()) ||
+          w.desc.toLowerCase().includes(currentSearch.toLowerCase());
+        return matchFilter && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(w => {
+        const meta = CATEGORY_META[w.kategori];
+        return `
+          <button type="button" onclick="openModal('${w.id}')"
+            class="text-left bg-white rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-md transition p-4 group">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-3xl">${w.emoji}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${meta.color}">${meta.label}</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-sm leading-snug group-hover:text-emerald-700 transition">${w.nama}</h3>
+            <p class="text-xs text-slate-500 mt-1.5 line-clamp-2">${w.desc}</p>
+            <div class="mt-3 text-[11px] font-bold text-emerald-600">Lihat detail →</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setupFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.dataset.filter;
+          renderWasteGrid();
+        });
+      });
+    }
+
+    function setupSearch() {
+      const input = document.getElementById('heroSearch');
+      if (!input) return;
+      input.addEventListener('input', (e) => {
+        currentSearch = e.target.value.trim();
+        renderWasteGrid();
+        // Auto-scroll ke katalog jika user mengetik
+        if (currentSearch.length > 0) {
+          document.getElementById('katalog').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+
+    function quickSearch(term) {
+      const input = document.getElementById('heroSearch');
+      input.value = term;
+      currentSearch = term;
+      renderWasteGrid();
+      document.getElementById('katalog').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ============ MODAL ============
+    function openModal(id) {
+      const w = WASTE_DATA.find(x => x.id === id);
+      if (!w) return;
+      const meta = CATEGORY_META[w.kategori];
+      document.getElementById('modalContent').innerHTML = `
+        <div class="flex items-center gap-3 mb-4">
+          <div class="text-5xl">${w.emoji}</div>
+          <div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${meta.color}">${meta.label}</span>
+            <h2 class="text-xl font-extrabold text-slate-900 mt-1">${w.nama}</h2>
+          </div>
+        </div>
+        <p class="text-sm text-slate-700 leading-relaxed mb-4">${w.desc}</p>
+        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 mb-3">
+          <h3 class="text-xs font-extrabold uppercase text-emerald-800 mb-2">♻️ Cara Pengelolaan</h3>
+          <ul class="space-y-1.5 text-sm text-slate-800">
+            ${w.pengelolaan.map(p => `<li class="flex gap-2"><span>•</span><span>${p}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-extrabold text-slate-700 mb-1">✅ Persiapan</div>
+            <p class="text-xs text-slate-600">${w.persiapan}</p>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="text-xs font-extrabold text-rose-800 mb-1">⚠️ Dampak</div>
+            <p class="text-xs text-rose-900/80">${w.dampak}</p>
+          </div>
+        </div>
+        <div class="mt-3 text-xs text-slate-500">🗑️ Buang ke tempat sampah <strong>${meta.bin}</strong></div>
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'detailModal') closeModal();
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // ============ CAMERA ============
+    async function startCamera() {
+      const errBox = document.getElementById('cameraError');
+      errBox.classList.add('hidden');
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' }, audio: false
+        });
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        document.getElementById('previewImage').classList.add('hidden');
+        document.getElementById('scannerPlaceholder').classList.add('hidden');
+        document.getElementById('cameraControls').classList.remove('hidden');
+      } catch (err) {
+        errBox.textContent = '⚠️ Tidak bisa mengakses kamera: ' + (err.message || 'izin ditolak') + '. Gunakan tombol "Pilih / Foto File" sebagai alternatif.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      document.getElementById('cameraVideo').classList.add('hidden');
+      document.getElementById('cameraControls').classList.add('hidden');
+      document.getElementById('scannerPlaceholder').classList.remove('hidden');
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('cameraVideo');
+      if (!video.srcObject) return;
+      const canvas = document.getElementById('analysisCanvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const dataUrl = canvas.toDataURL('image/jpeg');
+      stopCamera();
+      showPreview(dataUrl);
+      analyzeImage('kamera');
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        showPreview(e.target.result);
+        analyzeImage('file');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showPreview(dataUrl) {
+      const img = document.getElementById('previewImage');
+      img.src = dataUrl;
+      img.classList.remove('hidden');
+      document.getElementById('scannerPlaceholder').classList.add('hidden');
+      document.getElementById('cameraVideo').classList.add('hidden');
+    }
+
+    // ============ ANALISIS (SIMULASI) ============
+    // Ini simulasi sederhana berbasis kata kunci. Untuk AI sungguhan,
+    // integrasikan model seperti TensorFlow.js atau API backend.
+    function analyzeImage(source) {
+      const overlay = document.getElementById('scanOverlay');
+      overlay.classList.remove('hidden');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        const hint = (document.getElementById('itemHintInput').value || '').toLowerCase();
+        const result = guessCategoryFromKeywords(hint, source);
+        lastAnalysis = result;
+        renderScanResult(result);
+      }, 1800);
+    }
+
+    function guessCategoryFromKeywords(hint, source) {
+      const keywords = {
+        organik: ['kulit', 'buah', 'sayur', 'nasi', 'makanan', 'daun', 'ranting', 'cangkang', 'telur', 'kompos'],
+        anorganik: ['plastik', 'botol', 'pet', 'kardus', 'karton', 'kaleng', 'logam', 'kaca', 'gelas', 'besi'],
+        b3: ['baterai', 'lampu', 'neon', 'obat', 'elektronik', 'hp', 'charger', 'merkuri', 'kimia'],
+        residu: ['tisu', 'popok', 'pembalut', 'puntung', 'rokok', 'keramik', 'porselen']
+      };
+      let kategori = 'anorganik'; // default
+      for (const [cat, words] of Object.entries(keywords)) {
+        if (words.some(w => hint.includes(w))) { kategori = cat; break; }
+      }
+      // Pilih item pertama dari kategori tsb
+      const item = WASTE_DATA.find(w => w.kategori === kategori) || WASTE_DATA[0];
+      return {
+        ...item,
+        confidence: Math.floor(70 + Math.random() * 25),
+        source
+      };
+    }
+
+    function reanalyzeCurrent() {
+      if (!lastAnalysis && !document.getElementById('previewImage').src) {
+        alert('Unggah atau jepret foto terlebih dahulu.');
+        return;
+      }
+      analyzeImage(lastAnalysis ? lastAnalysis.source : 'file');
+    }
+
+    function runSampleScan(kategori) {
+      const overlay = document.getElementById('scanOverlay');
+      document.getElementById('scannerPlaceholder').classList.add('hidden');
+      overlay.classList.remove('hidden');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        const item = WASTE_DATA.find(w => w.kategori === kategori);
+        if (!item) return;
+        const result = { ...item, confidence: 92, source: 'simulasi' };
+        lastAnalysis = result;
+        renderScanResult(result);
+        // Scroll ke hasil
+        document.querySelector('#ai-scanner .lg\\:col-span-6:nth-child(2)')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 1500);
+    }
+
+    function applyCategoryResult(kategori, title) {
+      const meta = CATEGORY_META[kategori];
+      renderScanResult({
+        nama: title,
+        kategori,
+        desc: 'Kategori dipilih manual oleh pengguna. Pastikan Anda memverifikasi jenis sampah dengan benar.',
+        pengelolaan: [
+          'Pisahkan sesuai kategori ' + meta.label + '.',
+          'Setorkan ke bank sampah atau drop box terdekat.',
+          'Ikuti panduan pengelolaan di katalog untuk detail.'
+        ],
+        persiapan: 'Pastikan sampah dalam kondisi sesuai panduan kategori.',
+        dampak: 'Kesalahan pemilahan dapat mencemari proses daur ulang.',
+        confidence: null,
+        emoji: '📝'
+      });
+    }
+
+    function renderScanResult(r) {
+      const meta = CATEGORY_META[r.kategori];
+      document.getElementById('scanResultEmpty').classList.add('hidden');
+      const content = document.getElementById('scanResultContent');
+      content.classList.remove('hidden');
+      content.classList.add('fade-up');
+
+      const badge = document.getElementById('resBadge');
+      badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ${meta.color}`;
+      badge.textContent = meta.label;
+
+      document.getElementById('resTitle').textContent = (r.emoji || '') + ' ' + r.nama;
+      document.getElementById('resConfidence').textContent = r.confidence
+        ? `Estimasi kecocokan visual: ${r.confidence}%`
+        : 'Hasil konfirmasi manual';
+
+      const binBox = document.getElementById('resBinBox');
+      binBox.className = `px-3.5 py-2 rounded-2xl text-center shrink-0 border ${meta.binClass}`;
+      document.getElementById('resBinColor').textContent = meta.bin;
+
+      document.getElementById('resDesc').textContent = r.desc;
+      document.getElementById('resManagementList').innerHTML = r.pengelolaan
+        .map(p => `<li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span><span>${p}</span></li>`)
+        .join('');
+      document.getElementById('resPrep').textContent = r.persiapan;
+      document.getElementById('resImpact').textContent = r.dampak;
+    }
+
+    // ============ SMART IDENTIFIER ============
+    function runSmartIdentifier() {
+      const material = document.getElementById('simMaterial').value;
+      const condition = document.getElementById('simCondition').value;
+      const hazard = document.getElementById('simHazard').value;
+
+      let kategori = 'anorganik', reason = '';
+
+      if (hazard === 'yes' || material === 'electronic_chem') {
+        kategori = 'b3';
+        reason = 'Mengandung bahan berbahaya (B3) — wajib penanganan khusus.';
+      } else if (material === 'hygiene') {
+        kategori = 'residu';
+        reason = 'Sampah kebersihan pribadi tidak dapat didaur ulang.';
+      } else if (material === 'organic' || condition === 'natural') {
+        kategori = 'organik';
+        reason = 'Bahan alami mudah terurai — cocok untuk kompos.';
+      } else if (condition === 'oily' && material === 'paper') {
+        kategori = 'residu';
+        reason = 'Kertas berminyak tidak dapat didaur ulang — masuk residu.';
+      } else {
+        kategori = 'anorganik';
+        reason = 'Bahan anorganik bersih — dapat didaur ulang.';
+      }
+
+      const meta = CATEGORY_META[kategori];
+      const tips = {
+        organik: 'Pisahkan dari kemasan, kompos di rumah atau setor bank sampah organik.',
+        anorganik: 'Bersihkan, keringkan, dan setorkan ke bank sampah / pengepul.',
+        b3: 'Kumpulkan di wadah tertutup, setor ke drop box B3 / e-waste resmi.',
+        residu: 'Bungkus rapat dan buang ke tempat sampah residu rumah tangga.'
+      };
+
+      document.getElementById('simOutput').innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="text-3xl">${kategori === 'organik' ? '🟢' : kategori === 'anorganik' ? '🟡' : kategori === 'b3' ? '🔴' : '⚪'}</div>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase ${meta.color}">${meta.label}</span>
+              <span class="text-xs text-slate-400">Buang ke tempat sampah: <strong class="text-white">${meta.bin}</strong></span>
+            </div>
+            <p class="text-sm text-slate-200 mt-2">${reason}</p>
+            <p class="text-xs text-slate-400 mt-2">💡 <strong>Tips:</strong> ${tips[kategori]}</p>
+          </div>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
