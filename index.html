@@ -696,15 +696,15 @@
       document.getElementById('cameraVideo').classList.add('hidden');
     }
 
-    // ============ ANALISIS (SIMULASI) ============
-    // Ini simulasi sederhana berbasis kata kunci. Untuk AI sungguhan,
-    // integrasikan model seperti TensorFlow.js atau API backend.
-    async function analyzeImage(source) {
-      const overlay = document.getElementById('scanOverlay');
-      overlay.classList.remove('hidden');
-      
-      const overlayText = overlay.querySelector('span');
-      if (overlayText) overlayText.innerText = "Memuat model AI (hanya sekali)...";
+    // ============ ANALISIS DENGAN AI ASLI (TENSORFLOW.JS) ============
+let aiModel = null;
+
+async function analyzeImage(source) {
+  const overlay = document.getElementById('scanOverlay');
+  overlay.classList.remove('hidden');
+  
+  const overlayText = overlay.querySelector('span');
+  if (overlayText) overlayText.innerText = "Memuat model AI (hanya sekali)...";
 
       try {
         // 1. Load model AI jika belum dimuat
