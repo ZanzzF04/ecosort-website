@@ -12,7 +12,9 @@
 
   <!-- Tailwind Play CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet"></script>
+  
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -697,38 +699,86 @@
     // ============ ANALISIS (SIMULASI) ============
     // Ini simulasi sederhana berbasis kata kunci. Untuk AI sungguhan,
     // integrasikan model seperti TensorFlow.js atau API backend.
-    function analyzeImage(source) {
+    function analyzeImage(source) {   
+    let aiModel = null;
+
+    async function analyzeImage(source) {
       const overlay = document.getElementById('scanOverlay');
       overlay.classList.remove('hidden');
-      setTimeout(() => {
+      
+      const overlayText = overlay.querySelector('span');
+      if (overlayText) overlayText.innerText = "Memuat model AI (hanya sekali)...";
+
+      try {
+        // 1. Load model AI jika belum dimuat
+        if (!aiModel) {
+          aiModel = await mobilenet.load();
+        }
+
+        if (overlayText) overlayText.innerText = "Menganalisis gambar...";
+
+        // 2. Ambil gambar yang ada di layar
+        const imgElement = document.getElementById('previewImage');
+        
+        // Pastikan gambar sudah ter-load sebelum dianalisis
+        if (!imgElement.src || imgElement.src === window.location.href) {
+          throw new Error("Gambar belum siap.");
+        }
+
+        // 3. AI menebak gambar
+        const predictions = await aiModel.classify(imgElement);
+        console.log("Tebakan AI:", predictions); // Bisa dilihat di Console (F12)
+
+        // 4. Terjemahkan hasil AI ke kategori kita
+        let hint = (document.getElementById('itemHintInput').value || '').toLowerCase();
+        
+        // Ambil 3 tebakan teratas dari AI
+        const aiKeywords = predictions.map(p => p.className.toLowerCase()).join(' ');
+        const combinedHint = hint + ' ' + aiKeywords;
+
+        // 5. Cocokkan dengan data sampah kita
+        let kategori = 'anorganik'; // default
+        
+        const keywords = {
+          organik: ['fruit', 'vegetable', 'food', 'leaf', 'plant', 'banana', 'apple', 'organic'],
+          anorganik: ['bottle', 'plastic', 'packet', 'paper', 'carton', 'can', 'glass', 'metal', 'pill', 'medicine'],
+          b3: ['battery', 'bulb', 'lamp', 'phone', 'electronic', 'chemical'],
+          residu: ['tissue', 'diaper', 'cigarette', 'ceramic', 'hygiene']
+        };
+
+        // Cek kata kunci dari AI + input user
+        for (const [cat, words] of Object.entries(keywords)) {
+          if (words.some(w => combinedHint.includes(w))) { 
+            kategori = cat; 
+            break; 
+          }
+        }
+
+        // Pilih item yang paling relevan di kategori tersebut
+        // Jika user scan obat (terdeteksi 'pill'), kita arahkan ke B3 atau Anorganik
+        let item;
+        if (combinedHint.includes('pill') || combinedHint.includes('medicine') || combinedHint.includes('obat')) {
+           item = WASTE_DATA.find(w => w.id === 'obat') || WASTE_DATA.find(w => w.kategori === 'b3');
+        } else {
+           item = WASTE_DATA.find(w => w.kategori === kategori) || WASTE_DATA[0];
+        }
+
+        // Tampilkan hasil
         overlay.classList.add('hidden');
-        const hint = (document.getElementById('itemHintInput').value || '').toLowerCase();
-        const result = guessCategoryFromKeywords(hint, source);
+        const result = {
+          ...item,
+          confidence: Math.floor(predictions[0].probability * 100), // Persentase dari AI
+          source
+        };
         lastAnalysis = result;
         renderScanResult(result);
-      }, 1800);
-    }
 
-    function guessCategoryFromKeywords(hint, source) {
-      const keywords = {
-        organik: ['kulit', 'buah', 'sayur', 'nasi', 'makanan', 'daun', 'ranting', 'cangkang', 'telur', 'kompos'],
-        anorganik: ['plastik', 'botol', 'pet', 'kardus', 'karton', 'kaleng', 'logam', 'kaca', 'gelas', 'besi'],
-        b3: ['baterai', 'lampu', 'neon', 'obat', 'elektronik', 'hp', 'charger', 'merkuri', 'kimia'],
-        residu: ['tisu', 'popok', 'pembalut', 'puntung', 'rokok', 'keramik', 'porselen']
-      };
-      let kategori = 'anorganik'; // default
-      for (const [cat, words] of Object.entries(keywords)) {
-        if (words.some(w => hint.includes(w))) { kategori = cat; break; }
+      } catch (error) {
+        console.error(error);
+        overlay.classList.add('hidden');
+        alert("Gagal menganalisis gambar. Pastikan internet stabil.");
       }
-      // Pilih item pertama dari kategori tsb
-      const item = WASTE_DATA.find(w => w.kategori === kategori) || WASTE_DATA[0];
-      return {
-        ...item,
-        confidence: Math.floor(70 + Math.random() * 25),
-        source
-      };
     }
-
     function reanalyzeCurrent() {
       if (!lastAnalysis && !document.getElementById('previewImage').src) {
         alert('Unggah atau jepret foto terlebih dahulu.');
