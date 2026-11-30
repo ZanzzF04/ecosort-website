@@ -733,33 +733,69 @@
         const aiKeywords = predictions.map(p => p.className.toLowerCase()).join(' ');
         const combinedHint = hint + ' ' + aiKeywords;
 
-        // 5. Cocokkan dengan data sampah kita
+        // 5. Cocokkan dengan data sampah (AI LOGIC UPGRADE)
         let kategori = 'anorganik'; // default
-        
-        const keywords = {
-          organik: ['fruit', 'vegetable', 'food', 'leaf', 'plant', 'banana', 'apple', 'organic'],
-          anorganik: ['bottle', 'plastic', 'packet', 'paper', 'carton', 'can', 'glass', 'metal'],
-          b3: ['battery', 'bulb', 'lamp', 'phone', 'electronic', 'chemical', 'pill', 'medicine', 'tablet', 'capsule', 'blister', 'drug'],
-          residu: ['tissue', 'diaper', 'cigarette', 'ceramic', 'hygiene']
+        let item = null;
+
+        // Kita buat aturan prioritas berdasarkan tebakan AI
+        // Jika AI melihat benda ini (dalam bahasa Inggris), kita arahkan ke item spesifik
+        const aiToWasteMap = {
+          'pill': 'obat',
+          'medicine': 'obat',
+          'tablet': 'obat',
+          'blister': 'obat',
+          'drug': 'obat',
+          'battery': 'baterai',
+          'bulb': 'lampu',
+          'lamp': 'lampu',
+          'paper': 'tisu', // AI sering salah tebak kertas
+          'carton': 'kardus',
+          'box': 'kardus',
+          'bottle': 'botol-pet',
+          'water bottle': 'botol-pet',
+          'pop bottle': 'botol-pet',
+          'can': 'kaleng',
+          'tin': 'kaleng',
+          'glass': 'kaca',
+          'banana': 'kulit-buah',
+          'apple': 'kulit-buah',
+          'orange': 'kulit-buah',
+          'food': 'sisa-makanan',
+          'vegetable': 'sisa-makanan'
         };
 
-        // Cek kata kunci dari AI + input user
-        for (const [cat, words] of Object.entries(keywords)) {
-          if (words.some(w => combinedHint.includes(w))) { 
-            kategori = cat; 
-            break; 
+        // Cek apakah AI mendeteksi salah satu kata kunci di atas
+        for (const pred of predictions) {
+          const className = pred.className.toLowerCase();
+          for (const [aiWord, wasteId] of Object.entries(aiToWasteMap)) {
+            if (className.includes(aiWord)) {
+              item = WASTE_DATA.find(w => w.id === wasteId);
+              if (item) {
+                kategori = item.kategori;
+                break; // Hentikan pencarian jika sudah ketemu
+              }
+            }
           }
+          if (item) break; // Hentikan jika sudah dapat item yang cocok
         }
 
-        // Pilih item yang paling relevan di kategori tersebut
-        // Jika user scan obat (terdeteksi 'pill'), kita arahkan ke B3 atau Anorganik
-        let item;
-        if (combinedHint.includes('pill') || combinedHint.includes('medicine') || combinedHint.includes('obat')) {
-           item = WASTE_DATA.find(w => w.id === 'obat') || WASTE_DATA.find(w => w.kategori === 'b3');
-        } else {
-           item = WASTE_DATA.find(w => w.kategori === kategori) || WASTE_DATA[0];
+        // JIKA AI TETAP TIDAK YAKIN (misal gambar buram), kita pakai logika kata kunci teks
+        if (!item) {
+          const keywords = {
+            organik: ['fruit', 'vegetable', 'food', 'leaf', 'plant', 'banana', 'apple', 'organic'],
+            anorganik: ['bottle', 'plastic', 'packet', 'paper', 'carton', 'can', 'glass', 'metal'],
+            b3: ['battery', 'bulb', 'lamp', 'phone', 'electronic', 'chemical', 'pill', 'medicine', 'tablet', 'capsule', 'blister', 'drug'],
+            residu: ['tissue', 'diaper', 'cigarette', 'ceramic', 'hygiene']
+          };
+          for (const [cat, words] of Object.entries(keywords)) {
+            if (words.some(w => combinedHint.includes(w))) { 
+              kategori = cat; 
+              break; 
+            }
+          }
+          // Ambil sampah pertama di kategori tersebut sebagai *fallback*
+          item = WASTE_DATA.find(w => w.kategori === kategori) || WASTE_DATA[0];
         }
-
         // Tampilkan hasil
         overlay.classList.add('hidden');
         const result = {
