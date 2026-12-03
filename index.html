@@ -696,15 +696,39 @@
       document.getElementById('cameraVideo').classList.add('hidden');
     }
 
-    // ============ ANALISIS DENGAN AI ASLI (TENSORFLOW.JS) ============
+            // ============ ANALISIS DENGAN AI ASLI + KOMPRESOR GAMBAR ============
     let aiModel = null;
+
+    // KAMUS AI V3 (Super Lengkap)
+    const aiToWasteMap = {
+      // B3
+      'pill': 'obat', 'medicine': 'obat', 'tablet': 'obat', 'blister': 'obat', 'drug': 'obat', 'capsule': 'obat', 'syringe': 'obat', 'pharmacy': 'obat',
+      'battery': 'baterai', 'accumulator': 'baterai', 'cell': 'baterai',
+      'bulb': 'lampu', 'lamp': 'lampu', 'light': 'lampu', 'neon': 'lampu', 'fluorescent': 'lampu', 'cfl': 'lampu',
+      'phone': 'elektronik', 'cellular': 'elektronik', 'remote': 'elektronik', 'mouse': 'elektronik', 'keyboard': 'elektronik', 'charger': 'elektronik', 'computer': 'elektronik', 'laptop': 'elektronik', 'monitor': 'elektronik', 'television': 'elektronik', 'tv': 'elektronik', 'radio': 'elektronik', 'camera': 'elektronik', 'headphone': 'elektronik', 'earphone': 'elektronik', 'cable': 'elektronik', 'circuit': 'elektronik',
+      // Anorganik
+      'bottle': 'botol-pet', 'water bottle': 'botol-pet', 'pop bottle': 'botol-pet', 'flask': 'botol-pet', 'plastic': 'botol-pet', 'jug': 'botol-pet', 'beaker': 'botol-pet',
+      'carton': 'kardus', 'box': 'kardus', 'package': 'kardus', 'packet': 'kardus', 'envelope': 'kardus', 'cardboard': 'kardus', 'paper': 'kardus', 'book': 'kardus', 'notebook': 'kardus', 'magazine': 'kardus', 'newspaper': 'kardus',
+      'can': 'kaleng', 'tin': 'kaleng', 'soda': 'kaleng', 'aluminum': 'kaleng', 'metal': 'kaleng', 'iron': 'kaleng', 'steel': 'kaleng', 'copper': 'kaleng', 'spoon': 'kaleng', 'fork': 'kaleng', 'knife': 'kaleng', 'pot': 'kaleng', 'pan': 'kaleng',
+      'glass': 'kaca', 'wine bottle': 'kaca', 'beer bottle': 'kaca', 'jar': 'kaca', 'cup': 'kaca', 'goblet': 'kaca', 'mirror': 'kaca', 'window': 'kaca',
+      // Organik
+      'banana': 'kulit-buah', 'apple': 'kulit-buah', 'orange': 'kulit-buah', 'lemon': 'kulit-buah', 'fruit': 'kulit-buah', 'strawberry': 'kulit-buah', 'pineapple': 'kulit-buah', 'mango': 'kulit-buah', 'grape': 'kulit-buah', 'watermelon': 'kulit-buah', 'melon': 'kulit-buah', 'peach': 'kulit-buah', 'pear': 'kulit-buah', 'berry': 'kulit-buah', 'citrus': 'kulit-buah', 'avocado': 'kulit-buah',
+      'vegetable': 'sisa-makanan', 'food': 'sisa-makanan', 'pizza': 'sisa-makanan', 'bread': 'sisa-makanan', 'meat': 'sisa-makanan', 'rice': 'sisa-makanan', 'broccoli': 'sisa-makanan', 'burger': 'sisa-makanan', 'hotdog': 'sisa-makanan', 'sandwich': 'sisa-makanan', 'cheese': 'sisa-makanan', 'fish': 'sisa-makanan', 'chicken': 'sisa-makanan', 'bone': 'sisa-makanan', 'salad': 'sisa-makanan', 'pasta': 'sisa-makanan', 'soup': 'sisa-makanan', 'cake': 'sisa-makanan', 'cookie': 'sisa-makanan',
+      'leaf': 'daun-ranting', 'plant': 'daun-ranting', 'tree': 'daun-ranting', 'flower': 'daun-ranting', 'mushroom': 'daun-ranting', 'grass': 'daun-ranting', 'branch': 'daun-ranting', 'wood': 'daun-ranting', 'log': 'daun-ranting',
+      'egg': 'cangkang-telur', 'shell': 'cangkang-telur',
+      // Residu
+      'tissue': 'tisu', 'paper towel': 'tisu', 'toilet tissue': 'tisu', 'napkin': 'tisu', 'toilet paper': 'tisu', 'handkerchief': 'tisu',
+      'diaper': 'popok', 'nappy': 'popok', 'sanitary': 'popok', 'pad': 'popok',
+      'cigarette': 'puntung', 'tobacco': 'puntung', 'cigar': 'puntung', 'smoke': 'puntung',
+      'ceramic': 'keramik', 'plate': 'keramik', 'pottery': 'keramik', 'vase': 'keramik', 'porcelain': 'keramik', 'mug': 'keramik', 'bowl': 'keramik', 'teapot': 'keramik'
+    };
 
     async function analyzeImage(source) {
       const overlay = document.getElementById('scanOverlay');
       overlay.classList.remove('hidden');
-  
+      
       const overlayText = overlay.querySelector('span');
-      if (overlayText) overlayText.innerText = "Memuat model AI (hanya sekali)...";
+      if (overlayText) overlayText.innerText = "Menyiapkan AI (Hanya sekali)...";
 
       try {
         // 1. Load model AI jika belum dimuat
@@ -712,95 +736,68 @@
           aiModel = await mobilenet.load();
         }
 
-        if (overlayText) overlayText.innerText = "Menganalisis gambar...";
+        if (overlayText) overlayText.innerText = "Mengoptimalkan gambar & Menganalisis...";
 
         // 2. Ambil gambar yang ada di layar
         const imgElement = document.getElementById('previewImage');
         
-        // Pastikan gambar sudah ter-load sebelum dianalisis
         if (!imgElement.src || imgElement.src === window.location.href) {
           throw new Error("Gambar belum siap.");
         }
 
-        // 3. AI menebak gambar
-        const predictions = await aiModel.classify(imgElement);
-        console.log("Tebakan AI:", predictions); // Bisa dilihat di Console (F12)
+        // 3. KOMPRES GAMBAR (Agar AI lebih akurat & cepat)
+        const compressedImage = await compressImage(imgElement, 400, 400);
 
-        // 4. Terjemahkan hasil AI ke kategori kita
+        // 4. AI menebak gambar yang sudah dikompres
+        const predictions = await aiModel.classify(compressedImage);
+        console.log("Tebakan AI:", predictions);
+
+        // 5. Terjemahkan hasil AI ke kategori kita
         let hint = (document.getElementById('itemHintInput').value || '').toLowerCase();
-        
-        // Ambil 3 tebakan teratas dari AI
         const aiKeywords = predictions.map(p => p.className.toLowerCase()).join(' ');
         const combinedHint = hint + ' ' + aiKeywords;
 
-        // 5. Cocokkan dengan data sampah (AI LOGIC UPGRADE)
         let kategori = 'anorganik'; // default
         let item = null;
 
-        // Kita buat aturan prioritas berdasarkan tebakan AI
-        // Jika AI melihat benda ini (dalam bahasa Inggris), kita arahkan ke item spesifik
-        const aiToWasteMap = {
-          'pill': 'obat',
-          'medicine': 'obat',
-          'tablet': 'obat',
-          'blister': 'obat',
-          'drug': 'obat',
-          'battery': 'baterai',
-          'bulb': 'lampu',
-          'lamp': 'lampu',
-          'paper': 'tisu', // AI sering salah tebak kertas
-          'carton': 'kardus',
-          'box': 'kardus',
-          'bottle': 'botol-pet',
-          'water bottle': 'botol-pet',
-          'pop bottle': 'botol-pet',
-          'can': 'kaleng',
-          'tin': 'kaleng',
-          'glass': 'kaca',
-          'banana': 'kulit-buah',
-          'apple': 'kulit-buah',
-          'orange': 'kulit-buah',
-          'food': 'sisa-makanan',
-          'vegetable': 'sisa-makanan'
-        };
-
-        // Cek apakah AI mendeteksi salah satu kata kunci di atas
-        for (const pred of predictions) {
+        // 6. Cari kecocokan dari hasil tebakan AI
+        for (const pred of predictions.slice(0, 5)) {
           const className = pred.className.toLowerCase();
           for (const [aiWord, wasteId] of Object.entries(aiToWasteMap)) {
             if (className.includes(aiWord)) {
               item = WASTE_DATA.find(w => w.id === wasteId);
               if (item) {
                 kategori = item.kategori;
-                break; // Hentikan pencarian jika sudah ketemu
+                break; 
               }
             }
           }
-          if (item) break; // Hentikan jika sudah dapat item yang cocok
+          if (item) break; 
         }
 
-        // JIKA AI TETAP TIDAK YAKIN (misal gambar buram), kita pakai logika kata kunci teks
+        // 7. Jika AI tidak yakin, gunakan teks pencarian
         if (!item) {
           const keywords = {
-            organik: ['fruit', 'vegetable', 'food', 'leaf', 'plant', 'banana', 'apple', 'organic'],
-            anorganik: ['bottle', 'plastic', 'packet', 'paper', 'carton', 'can', 'glass', 'metal'],
-            b3: ['battery', 'bulb', 'lamp', 'phone', 'electronic', 'chemical', 'pill', 'medicine', 'tablet', 'capsule', 'blister', 'drug'],
-            residu: ['tissue', 'diaper', 'cigarette', 'ceramic', 'hygiene']
+            organik: ['fruit', 'vegetable', 'food', 'leaf', 'plant', 'banana', 'apple', 'organic', 'buah', 'sayur', 'daun', 'nasi', 'makanan'],
+            anorganik: ['bottle', 'plastic', 'packet', 'paper', 'carton', 'can', 'glass', 'metal', 'botol', 'plastik', 'kardus', 'kaleng', 'kaca', 'kertas'],
+            b3: ['battery', 'bulb', 'lamp', 'phone', 'electronic', 'chemical', 'pill', 'medicine', 'tablet', 'obat', 'baterai', 'lampu', 'elektronik'],
+            residu: ['tissue', 'diaper', 'cigarette', 'ceramic', 'hygiene', 'tisu', 'popok', 'rokok', 'keramik', 'puntung']
           };
+          
           for (const [cat, words] of Object.entries(keywords)) {
             if (words.some(w => combinedHint.includes(w))) { 
               kategori = cat; 
               break; 
             }
           }
-          // Ambil sampah pertama di kategori tersebut sebagai *fallback*
           item = WASTE_DATA.find(w => w.kategori === kategori) || WASTE_DATA[0];
         }
-        // Tampilkan hasil
+
+        // 8. Tampilkan hasil
         overlay.classList.add('hidden');
         const result = {
           ...item,
-          confidence: Math.floor(predictions[0].probability * 100), // Persentase dari AI
+          confidence: Math.floor(predictions[0].probability * 100), 
           source
         };
         lastAnalysis = result;
@@ -809,80 +806,36 @@
       } catch (error) {
         console.error(error);
         overlay.classList.add('hidden');
-        alert("Gagal menganalisis gambar. Pastikan internet stabil.");
+        alert("Gagal menganalisis gambar. Pastikan internet stabil dan gambar jelas.");
       }
     }
-    function reanalyzeCurrent() {
-      if (!lastAnalysis && !document.getElementById('previewImage').src) {
-        alert('Unggah atau jepret foto terlebih dahulu.');
-        return;
-      }
-      analyzeImage(lastAnalysis ? lastAnalysis.source : 'file');
-    }
 
-    function runSampleScan(kategori) {
-      const overlay = document.getElementById('scanOverlay');
-      document.getElementById('scannerPlaceholder').classList.add('hidden');
-      overlay.classList.remove('hidden');
-      setTimeout(() => {
-        overlay.classList.add('hidden');
-        const item = WASTE_DATA.find(w => w.kategori === kategori);
-        if (!item) return;
-        const result = { ...item, confidence: 92, source: 'simulasi' };
-        lastAnalysis = result;
-        renderScanResult(result);
-        // Scroll ke hasil
-        document.querySelector('#ai-scanner .lg\\:col-span-6:nth-child(2)')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 1500);
-    }
+    // ============ FUNGSI KOMPRESOR GAMBAR BARU ============
+    function compressImage(imgElement, maxWidth, maxHeight) {
+      return new Promise((resolve) => {
+        const canvas = document.createElement('canvas');
+        let width = imgElement.naturalWidth || imgElement.width;
+        let height = imgElement.naturalHeight || imgElement.height;
 
-    function applyCategoryResult(kategori, title) {
-      const meta = CATEGORY_META[kategori];
-      renderScanResult({
-        nama: title,
-        kategori,
-        desc: 'Kategori dipilih manual oleh pengguna. Pastikan Anda memverifikasi jenis sampah dengan benar.',
-        pengelolaan: [
-          'Pisahkan sesuai kategori ' + meta.label + '.',
-          'Setorkan ke bank sampah atau drop box terdekat.',
-          'Ikuti panduan pengelolaan di katalog untuk detail.'
-        ],
-        persiapan: 'Pastikan sampah dalam kondisi sesuai panduan kategori.',
-        dampak: 'Kesalahan pemilahan dapat mencemari proses daur ulang.',
-        confidence: null,
-        emoji: '📝'
+        if (width > height) {
+          if (width > maxWidth) {
+            height *= maxWidth / width;
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width *= maxHeight / height;
+            height = maxHeight;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(imgElement, 0, 0, width, height);
+        resolve(canvas);
       });
     }
-
-    function renderScanResult(r) {
-      const meta = CATEGORY_META[r.kategori];
-      document.getElementById('scanResultEmpty').classList.add('hidden');
-      const content = document.getElementById('scanResultContent');
-      content.classList.remove('hidden');
-      content.classList.add('fade-up');
-
-      const badge = document.getElementById('resBadge');
-      badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ${meta.color}`;
-      badge.textContent = meta.label;
-
-      document.getElementById('resTitle').textContent = (r.emoji || '') + ' ' + r.nama;
-      document.getElementById('resConfidence').textContent = r.confidence
-        ? `Estimasi kecocokan visual: ${r.confidence}%`
-        : 'Hasil konfirmasi manual';
-
-      const binBox = document.getElementById('resBinBox');
-      binBox.className = `px-3.5 py-2 rounded-2xl text-center shrink-0 border ${meta.binClass}`;
-      document.getElementById('resBinColor').textContent = meta.bin;
-
-      document.getElementById('resDesc').textContent = r.desc;
-      document.getElementById('resManagementList').innerHTML = r.pengelolaan
-        .map(p => `<li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span><span>${p}</span></li>`)
-        .join('');
-      document.getElementById('resPrep').textContent = r.persiapan;
-      document.getElementById('resImpact').textContent = r.dampak;
-    }
-
     // ============ SMART IDENTIFIER ============
     function runSmartIdentifier() {
       const material = document.getElementById('simMaterial').value;
